@@ -86,6 +86,10 @@ def validate_cached(work):
             "Cached mapper models/settings are mixed")
     return cached
 
+OBSERVATION_JSON_SCHEMA = {"name": "observation", "strict": True,
+                           "schema": {"type": "object", "additionalProperties": False,
+                                      "required": list(OBSERVATION_FIELDS),
+                                      "properties": {k: {"type": "string"} for k in OBSERVATION_FIELDS}}}
 
 def validate_endpoint(base_url, max_tokens):
     parsed = urllib.parse.urlparse(base_url)
@@ -101,7 +105,7 @@ def chat_completion(base_url, api_key, model, messages, max_tokens=768, attempts
     validate_endpoint(base_url, max_tokens)
     require(isinstance(attempts, int) and attempts >= 1, "attempts must be positive")
     body = json.dumps({"model": model, "messages": messages, "max_tokens": max_tokens,
-                       "response_format": {"type": "json_object"}}).encode("utf-8")
+                       "response_format": {"type": "json_schema", "json_schema": OBSERVATION_JSON_SCHEMA}}).encode("utf-8")
     request = urllib.request.Request(base_url.rstrip("/") + "/chat/completions", body,
                                     {"Content-Type": "application/json", "Authorization": "Bearer " + api_key})
     # Do not forward an Authorization header through a provider redirect.
@@ -137,7 +141,7 @@ def run_mapper(work, base_url, model, key_env="MAPPER_API_KEY", max_jobs=1, max_
     key = os.environ.get(key_env)
     require(key, f"Set {key_env} in the environment (not saved in workspace)")
     settings = {"requested_model": model, "endpoint_sha256": sha256(base_url), "max_tokens": max_tokens,
-                "transport": "chat-completions-json"}
+                "transport": "chat-completions-json-schema"}
     identity = sha256(settings)
     config_path = Path(work) / "private/mapper_config.json"
     existing = validate_cached(work)
