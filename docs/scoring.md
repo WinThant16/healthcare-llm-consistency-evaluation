@@ -209,7 +209,7 @@ python3 -m src.score map --work outputs/scoring/RUN/score-v1 \
 ```
 
 The key must already be in the named environment variable. The scorer does not automatically load `.env`.
-Endpoint must implement chat completions with JSON-object output. No live provider/model is assumed;
+Endpoint must implement chat completions with strict JSON-schema output. No live provider/model is assumed;
 other APIs can execute exported jobs. No new SDK is required. Redirects are not followed with credentials.
 Each job permits at most four transient attempts (429/5xx/network), bounded output tokens and a 45-second
 timeout per attempt. `--max-jobs` caps new jobs, not retry HTTP requests. Reruns skip successful jobs;
