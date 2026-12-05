@@ -216,6 +216,23 @@ timeout per attempt. `--max-jobs` caps new jobs, not retry HTTP requests. Reruns
 model/endpoint/token settings are frozen. Retain returned model, token usage, latency and timestamp;
 unknown cost is null. HTTP bodies/credentials are not logged. No API call is made by tests or demos.
 
+Two things happen to a returned label before it is saved:
+
+- **Quote snapping.** Mappers often re-type an evidence quote with straight quotes, plain dashes or without
+  markdown `**`, so it is no longer an exact substring of the answer. `snap_quote` finds the same span while
+  ignoring those differences and replaces the quote with the exact characters from the answer. Only
+  `evidence_quote` changes, never a label. A quote that still cannot be found is left alone and fails validation.
+- **Re-asking.** If a label breaks a validation rule, the same job is sent again, up to 3 label attempts in
+  total. After 3 failures the job is skipped: a `SKIPPED b-...` line goes to stderr, the job is counted in
+  `skipped_jobs`, nothing is saved for it, and a later `map` run tries it again. A saved label may therefore
+  come from a later attempt. `label_attempts` in `private/mapper_usage/` records which attempt it was (labels
+  saved before this was added have no such field). Re-asking is triggered only by a broken rule, never by the
+  label's value. Report how many labels needed more than one attempt and how many jobs stayed unmapped.
+
+The saved mapper settings include the transport (`chat-completions-json-schema`). A workspace whose
+`private/mapper_config.json` was written by an earlier version (`chat-completions-json`) cannot be resumed
+with this one: `map` stops with "Mapper configuration changed; create a new scoring workspace".
+
 Use an independent mapper where feasible; disclose evaluator/model dependence if unavoidable. A working
 connection and well-formed JSON do not establish trustworthy scoring: independent human calibration is needed.
 

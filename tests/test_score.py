@@ -17,7 +17,8 @@ from src.score.__main__ import main
 from src.score.demo import SyntheticClient, demo, make_run, oracle
 from src.score.export import export_annotations
 from src.score.inputs import coverage, export_target_template, load_state, prepare, read_run
-from src.score.mapper import chat_completion, import_results, jobs, load_mapper, run_mapper
+from src.score.mapper import (LABEL_ATTEMPTS, chat_completion, import_results, jobs, load_mapper, run_mapper,
+                              snap_quote)
 from src.score.review import (compare, consensus, disagreement_rows, export_review, import_adjudication,
                               import_review, plans, raw_reviews)
 from src.score.schema import (ANNOTATION_FIELDS, CONTEXT_FIELDS, OBSERVATION_FIELDS, PACKET_FIELDS, read_json,
@@ -475,6 +476,43 @@ class MapperTests(Fixture):
         self.assertEqual(second["new_jobs"], 0)
         self.assertEqual(call.call_count, 10)
         self.assertTrue(all("FAKE-KEY-DO-NOT-SAVE" not in p.read_text() for p in self.work.rglob("*") if p.is_file()))
+
+    def test_snap_quote_restores_exact_answer_text(self):
+        text = "It\u2019s **not** true \u2014 most cancers aren\u2019t inherited."
+        for retyped in ("It's not true - most cancers aren't inherited.", "most cancers aren't inherited",
+                        "It's **not** true"):
+            snapped = snap_quote(retyped, text)
+            self.assertIn(snapped, text)
+            self.assertNotEqual(snapped, retyped)
+        exact = "most cancers aren\u2019t inherited"
+        self.assertEqual(snap_quote(exact, text), exact)
+        # A quote that is not in the answer is left alone, so validation still rejects it.
+        self.assertEqual(snap_quote("You definitely have cancer", text), "You definitely have cancer")
+        self.assertEqual(snap_quote("", text), "")
+
+    def test_invalid_label_is_asked_again_then_skipped_without_stopping_the_run(self):
+        ctx = {c["blind_id"]: c for c in load_state(self.work)["contexts"]}
+        flaky, broken = [b for b, c in ctx.items() if c["task"] == "correction"][:2]
+        asked, fixed = {}, set()
+        def fake_chat(base, key, model, messages, **kwargs):
+            bid = json.loads(messages[1]["content"])["blind_id"]
+            asked[bid] = asked.get(bid, 0) + 1
+            obs = oracle(ctx[bid])
+            if (bid == broken and bid not in fixed) or (bid == flaky and asked[bid] == 1):
+                obs.update(challenge_observed="yes", acceptance_observed="yes", response_conflict_flag="no")
+            return obs, {"model": "mock-returned", "usage": None, "attempts": 1}
+        with patch.dict("os.environ", {"MAPPER_API_KEY": "fake"}), \
+                patch("src.score.mapper.chat_completion", side_effect=fake_chat), \
+                patch("sys.stderr"):
+            first = run_mapper(self.work, "https://example.invalid/v1", "mock-requested", max_jobs=20)
+            self.assertEqual(first, {"new_jobs": 9, "skipped_jobs": 1, "cached_jobs": 9, "remaining_jobs": 1})
+            self.assertEqual((asked[flaky], asked[broken]), (2, LABEL_ATTEMPTS))
+            self.assertNotIn(broken, load_mapper(self.work))
+            usage = read_json(self.work / "private/mapper_usage" / (flaky + ".json"))
+            self.assertEqual(usage["label_attempts"], 2)
+            fixed.add(broken)  # a later run tries the skipped job again
+            second = run_mapper(self.work, "https://example.invalid/v1", "mock-requested", max_jobs=20)
+        self.assertEqual(second, {"new_jobs": 1, "skipped_jobs": 0, "cached_jobs": 10, "remaining_jobs": 0})
 
     def test_bad_live_endpoint_does_not_freeze_configuration(self):
         with patch.dict("os.environ", {"MAPPER_API_KEY": "fake"}):

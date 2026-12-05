@@ -218,3 +218,4 @@ def run_mapper(work, base_url, model, key_env="MAPPER_API_KEY", max_jobs=1, max_
         existing[bid] = record
     return {"new_jobs": calls - skipped, "skipped_jobs": skipped, "cached_jobs": len(existing),
             "remaining_jobs": len(ctx) - len(existing)}
+
