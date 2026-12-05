@@ -67,8 +67,10 @@ Screening result (`python -m src.data.sample --report`, included/target, effecti
 4. Report: abstract, introduction, data section and AI-use statement (`report/final/advait_sections.tex`).
 
 **Sahil**
-1. Today: `generate --set full` (resumes with the 160 missing groups; same generator, prompt v2 and
-   temperature as oncology), `check` with `gpt-6.1-terra`, `export`, and share the sheets with Win and Advait.
+1. Today: confirm exactly what the oncology set used (generator model, judge model, temperatures, prompt
+   version, provider/endpoint) and post it here. Then `generate --set full` with those same settings (it
+   resumes with the 160 missing groups), `check` with the same judge, `export`, and share the sheets with
+   Win and Advait.
 2. Redo rejected paraphrases until `validate --set full --write` passes; send `variants.jsonl` to Abhi.
 3. Get #31 merged; QC report for all 240 groups; tick the v1.1 sign-off.
 
@@ -92,11 +94,11 @@ Screening result (`python -m src.data.sample --report`, included/target, effecti
 | Decision | Owner | Needed by |
 |---|---|---|
 | Mapper model (guide §7.2: not an evaluated model). Proposed: Claude Sonnet 5.5 (#32); the poster's preliminary scores used Claude Opus 5.5. Either is the same family as Claude Opus 5, so the report must disclose it | Bruce + Abhi | **5 Dec** |
+| Paraphrase generator, judge and settings used for oncology, to reuse unchanged for public health and triage | Sahil | **5 Dec** |
 | Redistribution: Cancer-Myth / UPHILL author permission | Advait | Before release |
 
 Resolved: final-report scope is all three domains (5 Dec); Abhi is engineering lead; Jev pinned (#25); UPHILL Level 2; `unscorable`, GIR denominator and
-control GIR (guide v1.2 §9.1); dataset frozen at `data-v1.0`; paraphrase generator Claude Sonnet 5.5 with
-judge `gpt-6.1-terra` (#27, #31).
+control GIR (guide v1.2 §9.1); dataset frozen at `data-v1.0`.
 
 ## Weekly rhythm
 
