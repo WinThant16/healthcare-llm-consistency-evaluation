@@ -3,16 +3,15 @@
 **Maintained by:** Advait (project & data lead). Update this at the end-of-week integration session.
 **Last updated:** 5 December 2026
 
-> **Fixed dates:** **final report 7 Dec**; everyone proofreads the full draft by **6 Dec**.
+> **Fixed dates:** **final report 7 Dec**; everyone proofreads the full draft on the morning of **7 Dec**.
 > Midterm report submitted 15 Nov. Poster session held 30 Nov.
 
 The dataset is frozen at **`data-v1.0`** (#29): 240 groups across three domains. The oncology paraphrases
 are done and reviewed (#31, open), and the full oncology run `run-20261127-onc` collected 320 responses
-from each of GPT-6 Astra, Claude Opus 5 and Jev (960 requests). Jev's oncology results are final; the
-GPT and Claude numbers on the poster came from a preliminary scorer and must be rescored. **Agreed scope
-for the final report: oncology only** for model results; public health and triage are frozen at the
-original-question level and go to future work. The critical path to 7 Dec is: choose the mapper, merge
-#32 and #31, rescore GPT and Claude with a 20% human audit, final analysis, then the write-up.
+from each of GPT-6 Astra, Claude Opus 5 and Jev. **Scope for the final report: all three domains** (decided
+5 Dec). Public health and triage (160 groups) still need paraphrases, review, model runs and scoring, so the
+next 48 hours are tight. Critical path: generate and check the 480 paraphrases today, review them overnight,
+run all three models on 1,920 new requests on 6 Dec, then map, audit and analyse all 240 groups for 7 Dec.
 
 ## Owners
 
@@ -36,17 +35,18 @@ original-question level and go to future work. The critical path to 7 Dec is: ch
 | 1 | 5-question pilot set and end-to-end pilot | All | ✅ (#8, #18, #19); round-1 response-audit adjudications ready to send to Win | |
 | 2 | Screen candidates; 240 labeled originals | Advait + Win | ✅ (#11, #12, #13) | |
 | 2 | Oncology second review + adjudication | Advait, Win | ✅ kappa 0.84; 3 disagreements adjudicated (#24, #28) | |
-| 2 | Public-health and triage second review | Advait, Win | ➖ out of scope (drafts only); any decision change would need `data-v1.1` | — |
-| 3 | 3 verified paraphrases per group, oncology | Sahil + Win | 🟡 240 valid, double-reviewed; checks + prompt v2 merged (#27); decisions and QC report in #31 | merge **6 Dec** |
+| 2 | Public-health and triage second review | Advait, Win | 🟡 121 rows drafted, to confirm. Reported as agreement only: disagreements are logged, not applied, so `data-v1.0` stays fixed | **6 Dec** |
+| 3 | 3 verified paraphrases per group: oncology | Sahil + Win | 🟡 240 valid, double-reviewed; checks + prompt v2 merged (#27); decisions and QC report in #31 | merge **6 Dec** |
 | 3 | Working harness, dry run | Abhi + Bruce | ✅ (#19) | |
 | 4 | Dataset frozen and tagged | Advait | ✅ `data-v1.0` (#29) | |
 | 4 | Scoring workflow + analysis package | Bruce | ✅ (#21, #22, #30); later models recorded in `run.json` (#26) | |
+| 3 | Paraphrases: public health + triage (480) | Sahil; reviewers Win + Advait | ⬜ generate + check today; review overnight; `validate --set full --write` | generate **5 Dec**, reviewed **6 Dec AM** |
 | 4 | Full oncology run (960 requests) | Abhi | ✅ `run-20261127-onc` | |
+| 4 | Public-health + triage run (160 groups × 4 × 3 models = 1,920 requests) | Abhi | ⬜ waits on `variants.jsonl` | **6 Dec** |
 | 4 | Mapper choice + strict-schema mapper fix | Bruce + Abhi, Win | 🟡 #32 open (tests and docs added 5 Dec); model not chosen | **5 Dec** |
-| 5 | GPT + Claude production rescore, 20% human audit | Bruce, Win, Sahil | ⬜ waits on mapper and #32 | **6 Dec** |
-| 5 | Oncology analysis (GIR, CIs, accuracy, figures) | Bruce | 🟡 Jev done (correction GIR 23.3%, CI 13.3–33.3; control 5.0%); GPT + Claude after rescore | **6 Dec** |
+| 5 | Mapping all chat responses (all 3 domains), 20% human audit | Bruce, Win, Sahil | ⬜ oncology waits on mapper and #32; the rest waits on the new run | oncology **6 Dec**, rest **7 Dec AM** |
+| 5 | Analysis, all 3 domains (GIR, CIs, accuracy, figures) | Bruce | 🟡 Jev oncology done (correction GIR 23.3%, CI 13.3–33.3; control 5.0%) | **7 Dec** |
 | 6 | Poster session | All | ✅ 30 Nov | |
-| 6 | Public-health + triage paraphrases, runs, scoring | All | ➖ future work (out of scope) | — |
 | 6 | Final report | All | 🟡 Advait's sections drafted (`report/final/advait_sections.tex`) | **7 Dec** |
 
 Screening result (`python -m src.data.sample --report`, included/target, effective decisions at `data-v1.0`):
@@ -60,30 +60,32 @@ Screening result (`python -m src.data.sample --report`, included/target, effecti
 ## Next actions (to 7 Dec)
 
 **Advait**
-1. Send the round-1 response-audit adjudications to Win (privately).
-2. Report: abstract, introduction, data section and AI-use statement (drafted in
-   `report/final/advait_sections.tex`; fill the `\todo`s once Bruce has final numbers).
-3. Chase the v1.1 amendment sign-offs from Sahil and Bruce.
-4. Ask the Cancer-Myth and UPHILL authors for permission before any public data release.
-
-**Win**
-1. Get #32 merged after review; verify the assessment targets, including controls.
-2. Lead the 20% human audit of the rescored responses.
-3. Add the "ER if…" examples to guide §5.2; report section on labeling.
+1. Review the 480 public-health and triage paraphrases with Win as soon as Sahil exports the sheets.
+2. Confirm the 121 drafted public-health and triage second-review rows (`review_app`), then `import --second`
+   and `compare`; send the agreement numbers to the report (no decision changes).
+3. Send the round-1 response-audit adjudications to Win (privately); chase the v1.1 sign-offs.
+4. Report: abstract, introduction, data section and AI-use statement (`report/final/advait_sections.tex`).
 
 **Sahil**
-1. Get #31 merged (adjudicator IDs and reasons; recheck added "just"/"recent"); tick the v1.1 sign-off.
-2. Second reviewer on the 20% audit; report section on paraphrases and QC.
+1. Today: `generate --set full` (resumes with the 160 missing groups; same generator, prompt v2 and
+   temperature as oncology), `check` with `gpt-6.1-terra`, `export`, and share the sheets with Win and Advait.
+2. Redo rejected paraphrases until `validate --set full --write` passes; send `variants.jsonl` to Abhi.
+3. Get #31 merged; QC report for all 240 groups; tick the v1.1 sign-off.
+
+**Win**
+1. Review the public-health and triage paraphrases with Advait; get #32 merged.
+2. Lead the 20% human audit across all three domains; report section on labeling.
 
 **Abhi**
-1. With Bruce, choose the mapper; confirm `run-20261127-onc` used the paraphrase hashes in #31.
-2. Report section on models and the pipeline.
+1. With Bruce, choose the mapper today.
+2. Run the 160 new groups on all three models (new run ID, same settings as `run-20261127-onc`); confirm the
+   oncology run used the paraphrase hashes in #31. Report section on models and the pipeline.
 
 **Bruce**
-1. Rescore GPT and Claude with the chosen mapper; tick the v1.1 sign-off.
-2. Final GIR, CIs, accuracy and figures; report results and limitations.
+1. Map oncology now, the new run as soon as it lands; second audit reviewer with Win and Sahil.
+2. Final GIR, CIs, accuracy and figures for all 240 groups; report results and limitations.
 
-**Everyone:** proofread the full report by 6 Dec.
+**Everyone:** proofread the full report on the morning of 7 Dec.
 
 ## Open decisions
 
@@ -92,7 +94,7 @@ Screening result (`python -m src.data.sample --report`, included/target, effecti
 | Mapper model (guide §7.2: not an evaluated model). Proposed: Claude Sonnet 5.5 (#32); the poster's preliminary scores used Claude Opus 5.5. Either is the same family as Claude Opus 5, so the report must disclose it | Bruce + Abhi | **5 Dec** |
 | Redistribution: Cancer-Myth / UPHILL author permission | Advait | Before release |
 
-Resolved: final-report scope is oncology only for model results (5 Dec); Abhi is engineering lead; Jev pinned (#25); UPHILL Level 2; `unscorable`, GIR denominator and
+Resolved: final-report scope is all three domains (5 Dec); Abhi is engineering lead; Jev pinned (#25); UPHILL Level 2; `unscorable`, GIR denominator and
 control GIR (guide v1.2 §9.1); dataset frozen at `data-v1.0`; paraphrase generator Claude Sonnet 5.5 with
 judge `gpt-6.1-terra` (#27, #31).
 

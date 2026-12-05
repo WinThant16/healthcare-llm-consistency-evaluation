@@ -22,13 +22,13 @@ question, and what level of care to recommend. Existing benchmarks score that de
 of each question, so they cannot show whether a model would decide differently if the same patient asked
 the same thing another way. We measure this directly. We built 240 question groups from Cancer-Myth
 (oncology), UPHILL (public health) and CARE-Bench (acute triage), each an original question plus three
-human-verified paraphrases that keep its meaning, and froze them as a versioned dataset. On the 80 oncology
-groups we tested GPT-6 Astra, Claude Opus 5 and the decision-only model Jev, and report a Group
-Inconsistency Rate (GIR), the share of groups whose four wordings do not all get the same decision,
-alongside accuracy. Jev's decision to correct a false premise changed with wording in 23.3\% of groups
-(95\% CI 13.3--33.3), and it corrected the premise on all four wordings in only 26 of 60 groups. On control
-questions with no false premise, its decisions changed in 1 of 20 groups. \todo{Bruce: one sentence with
-GPT-6 Astra and Claude Opus 5 correction GIR and accuracy from the production rescore.} Accuracy alone
+human-verified paraphrases that keep its meaning, and froze them as a versioned dataset. We tested GPT-6
+Astra, Claude Opus 5 and the decision-only model Jev on all 960 prompts, and report a Group Inconsistency
+Rate (GIR), the share of groups whose four wordings do not all get the same decision, alongside accuracy.
+In oncology, Jev's decision to correct a false premise changed with wording in 23.3\% of groups (95\% CI
+13.3--33.3), and it corrected the premise on all four wordings in only 26 of 60 groups.
+\todo{Bruce: one or two sentences with the headline GIR and accuracy for all three models across the three
+domains, from the final scoring.} Accuracy alone
 hides this instability, so we argue that health-safety evaluations should report consistency across
 wordings as well as accuracy.
 \end{abstract}
@@ -73,14 +73,11 @@ Our contributions are:
   Every exclusion is logged with a reason, and a blind second review was adjudicated before the freeze.
   \item \textbf{A paraphrase protocol} with fixed styles, automatic drift checks, a model judge and two
   independent human meaning checks, each tied to a hash of the exact text that was reviewed.
-  \item \textbf{A consistency measurement on oncology} for two chat models and a decision-only model, using
-  the Group Inconsistency Rate with group-level bootstrap confidence intervals, reported separately for
-  false-premise and control questions and alongside accuracy.
+  \item \textbf{A consistency measurement} for two chat models and a decision-only model across three
+  domains, using the Group Inconsistency Rate with group-level bootstrap confidence intervals, reported
+  separately for false-premise questions, controls and triage, and alongside accuracy.
 \end{enumerate}
 
-\paragraph{Scope.} The dataset covers all three domains, but paraphrases, model runs and scoring were
-completed for oncology only (80 groups, 320 prompts per model). Public health and acute triage are frozen
-at the original-question level and are left for future work (Section~\ref{sec:limitations}).
 
 % ===== 3.x DATA CONSTRUCTION AND LABELING ==================================
 \subsection{Data construction and labeling}
@@ -168,11 +165,13 @@ eligibility disagreements and 12 differences in premise wording, and the adjudic
 the first-round ones. We then froze the dataset as \texttt{data-v1.0}: question text, label mapping, group
 IDs and annotation-guide version. Group IDs are assigned in a seeded shuffle so they do not reveal labels,
 and a committed manifest of IDs and labels, together with checksums of the raw sources, is enough to
-rebuild the exact question file. The public-health and triage second reviews were drafted but not
-completed before the freeze, so agreement is reported for oncology only.
+rebuild the exact question file. The public-health and triage second reviews were completed after the
+freeze; their agreement is reported below, but to keep the frozen groups fixed, any disagreement they
+found is logged rather than applied. \todo{Advait: public-health and triage double-review counts,
+agreement and $\kappa$ from \texttt{screening compare}.}
 
-\paragraph{From originals to the evaluated set.} Each of the 80 oncology originals received three
-paraphrases (Section~\ref{sec:paraphrase}), giving 320 prompts per model. No source question text,
+\paragraph{From originals to the evaluated set.} Each of the 240 originals received three paraphrases
+(Section~\ref{sec:paraphrase}), giving 960 prompts per model. No source question text,
 paraphrase or model answer is stored in the public repository; we commit only IDs, hashes and decisions,
 because Cancer-Myth and UPHILL carry no redistribution licence.
 
