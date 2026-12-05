@@ -35,7 +35,7 @@ run all three models on 1,920 new requests on 6 Dec, then map, audit and analyse
 | 1 | 5-question pilot set and end-to-end pilot | All | ✅ (#8, #18, #19); round-1 response-audit adjudications ready to send to Win | |
 | 2 | Screen candidates; 240 labeled originals | Advait + Win | ✅ (#11, #12, #13) | |
 | 2 | Oncology second review + adjudication | Advait, Win | ✅ kappa 0.84; 3 disagreements adjudicated (#24, #28) | |
-| 2 | Public-health and triage second review | Advait, Win | 🟡 121 rows drafted, to confirm. Reported as agreement only: disagreements are logged, not applied, so `data-v1.0` stays fixed | **6 Dec** |
+| 2 | Public-health and triage second review | Advait, Win | ✅ kappa 0.77 (public health), 0.72 (triage) (#34). Agreement only: 9 disagreements logged, not applied, so `data-v1.0` stays fixed | |
 | 3 | 3 verified paraphrases per group: oncology | Sahil + Win | 🟡 240 valid, double-reviewed; checks + prompt v2 merged (#27); decisions and QC report in #31 | merge **6 Dec** |
 | 3 | Working harness, dry run | Abhi + Bruce | ✅ (#19) | |
 | 4 | Dataset frozen and tagged | Advait | ✅ `data-v1.0` (#29) | |
@@ -61,10 +61,8 @@ Screening result (`python -m src.data.sample --report`, included/target, effecti
 
 **Advait**
 1. Review the 480 public-health and triage paraphrases with Win as soon as Sahil exports the sheets.
-2. Confirm the 121 drafted public-health and triage second-review rows (`review_app`), then `import --second`
-   and `compare`; send the agreement numbers to the report (no decision changes).
-3. Send the round-1 response-audit adjudications to Win (privately); chase the v1.1 sign-offs.
-4. Report: abstract, introduction, data section and AI-use statement (`report/final/advait_sections.tex`).
+2. Send the round-1 response-audit adjudications to Win (privately); chase the v1.1 sign-offs.
+3. Report: abstract, introduction, data section and AI-use statement (`report/final/advait_sections.tex`).
 
 **Sahil**
 1. Today: confirm exactly what the oncology set used (generator model, judge model, temperatures, prompt
