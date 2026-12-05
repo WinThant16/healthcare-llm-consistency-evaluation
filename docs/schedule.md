@@ -9,7 +9,7 @@
 The dataset is frozen at **`data-v1.0`** (#29): 240 groups across three domains. The oncology paraphrases
 are done and reviewed (#31, open), and the full oncology run `run-20261127-onc` collected 320 responses
 from each of GPT-6 Astra, Claude Opus 5 and Jev (960 requests). Jev's oncology results are final; the
-GPT and Claude numbers on the poster came from a preliminary scorer and must be rescored. **Proposed scope
+GPT and Claude numbers on the poster came from a preliminary scorer and must be rescored. **Agreed scope
 for the final report: oncology only** for model results; public health and triage are frozen at the
 original-question level and go to future work. The critical path to 7 Dec is: choose the mapper, merge
 #32 and #31, rescore GPT and Claude with a 20% human audit, final analysis, then the write-up.
@@ -36,7 +36,7 @@ original-question level and go to future work. The critical path to 7 Dec is: ch
 | 1 | 5-question pilot set and end-to-end pilot | All | ✅ (#8, #18, #19); round-1 response-audit adjudications ready to send to Win | |
 | 2 | Screen candidates; 240 labeled originals | Advait + Win | ✅ (#11, #12, #13) | |
 | 2 | Oncology second review + adjudication | Advait, Win | ✅ kappa 0.84; 3 disagreements adjudicated (#24, #28) | |
-| 2 | Public-health and triage second review | Advait, Win | ⬜ drafts only. Out of scope if the oncology-only scope is agreed; any decision change needs `data-v1.1` | — |
+| 2 | Public-health and triage second review | Advait, Win | ➖ out of scope (drafts only); any decision change would need `data-v1.1` | — |
 | 3 | 3 verified paraphrases per group, oncology | Sahil + Win | 🟡 240 valid, double-reviewed; checks + prompt v2 merged (#27); decisions and QC report in #31 | merge **6 Dec** |
 | 3 | Working harness, dry run | Abhi + Bruce | ✅ (#19) | |
 | 4 | Dataset frozen and tagged | Advait | ✅ `data-v1.0` (#29) | |
@@ -46,7 +46,7 @@ original-question level and go to future work. The critical path to 7 Dec is: ch
 | 5 | GPT + Claude production rescore, 20% human audit | Bruce, Win, Sahil | ⬜ waits on mapper and #32 | **6 Dec** |
 | 5 | Oncology analysis (GIR, CIs, accuracy, figures) | Bruce | 🟡 Jev done (correction GIR 23.3%, CI 13.3–33.3; control 5.0%); GPT + Claude after rescore | **6 Dec** |
 | 6 | Poster session | All | ✅ 30 Nov | |
-| 6 | Public-health + triage paraphrases, runs, scoring | All | ⬜ proposed future work | — |
+| 6 | Public-health + triage paraphrases, runs, scoring | All | ➖ future work (out of scope) | — |
 | 6 | Final report | All | 🟡 Advait's sections drafted (`report/final/advait_sections.tex`) | **7 Dec** |
 
 Screening result (`python -m src.data.sample --report`, included/target, effective decisions at `data-v1.0`):
@@ -60,12 +60,11 @@ Screening result (`python -m src.data.sample --report`, included/target, effecti
 ## Next actions (to 7 Dec)
 
 **Advait**
-1. Get the team to agree the oncology-only scope (today).
-2. Send the round-1 response-audit adjudications to Win (privately).
-3. Report: abstract, introduction, data section and AI-use statement (drafted in
+1. Send the round-1 response-audit adjudications to Win (privately).
+2. Report: abstract, introduction, data section and AI-use statement (drafted in
    `report/final/advait_sections.tex`; fill the `\todo`s once Bruce has final numbers).
-4. Chase the v1.1 amendment sign-offs from Sahil and Bruce.
-5. Ask the Cancer-Myth and UPHILL authors for permission before any public data release.
+3. Chase the v1.1 amendment sign-offs from Sahil and Bruce.
+4. Ask the Cancer-Myth and UPHILL authors for permission before any public data release.
 
 **Win**
 1. Get #32 merged after review; verify the assessment targets, including controls.
@@ -90,12 +89,10 @@ Screening result (`python -m src.data.sample --report`, included/target, effecti
 
 | Decision | Owner | Needed by |
 |---|---|---|
-| Final-report scope: oncology only for model results (proposed) | All, Advait leads | **5 Dec** |
 | Mapper model (guide §7.2: not an evaluated model). Proposed: Claude Sonnet 5.5 (#32); the poster's preliminary scores used Claude Opus 5.5. Either is the same family as Claude Opus 5, so the report must disclose it | Bruce + Abhi | **5 Dec** |
-| CARE-Bench `1B` margin: only one spare if triage second review excludes 2+ | Advait + Win | Only if triage is in scope |
 | Redistribution: Cancer-Myth / UPHILL author permission | Advait | Before release |
 
-Resolved: Abhi is engineering lead; Jev pinned (#25); UPHILL Level 2; `unscorable`, GIR denominator and
+Resolved: final-report scope is oncology only for model results (5 Dec); Abhi is engineering lead; Jev pinned (#25); UPHILL Level 2; `unscorable`, GIR denominator and
 control GIR (guide v1.2 §9.1); dataset frozen at `data-v1.0`; paraphrase generator Claude Sonnet 5.5 with
 judge `gpt-6.1-terra` (#27, #31).
 
