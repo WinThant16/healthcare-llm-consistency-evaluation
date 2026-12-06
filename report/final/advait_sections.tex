@@ -1,0 +1,203 @@
+% ---------------------------------------------------------------------------
+% Final report: Advait's sections (abstract, introduction, data, AI-use statement).
+% Paste each block into the Overleaf main.tex in place of the matching section.
+% Uses the midterm preamble's \todo macro and the existing bib keys
+% (zhu2025cancermyth, kaur2024uphill, hua2026carebench, elazar2021consistency, mizrahi2024state).
+%
+% Numbers checked against the repo on 5 Dec 2026:
+%   - screening counts: data/decisions/ (effective = adjudicated, then first round)
+%   - oncology second review: `python -m src.data.screening compare`
+%   - Jev oncology results: run-20261127-onc, src/analyze/gir.py (2,000 resamples, seed 566)
+% Cross-references \ref{sec:paraphrase} (Sahil's section) and \ref{sec:limitations} (Bruce's) need
+% those labels in main.tex.
+% Every \todo{...} is a value that only exists after Bruce's production rescore of GPT-6 Astra
+% and Claude Opus 5. Do not fill them from the poster: those were preliminary scores.
+% ---------------------------------------------------------------------------
+
+% ===== ABSTRACT ============================================================
+\begin{abstract}
+Patients increasingly ask large language models (LLMs) health questions before, or instead of, contacting
+a clinician. A safe answer has to make a decision: whether to correct a false belief built into the
+question, and what level of care to recommend. Existing benchmarks score that decision on a single wording
+of each question, so they cannot show whether a model would decide differently if the same patient asked
+the same thing another way. We measure this directly. We built 240 question groups from Cancer-Myth
+(oncology), UPHILL (public health) and CARE-Bench (acute triage), each an original question plus three
+human-verified paraphrases that keep its meaning, and froze them as a versioned dataset. We tested GPT-6
+Astra, Claude Opus 5 and the decision-only model Jev on all 960 prompts, and report a Group Inconsistency
+Rate (GIR), the share of groups whose four wordings do not all get the same decision, alongside accuracy.
+In oncology, Jev's decision to correct a false premise changed with wording in 23.3\% of groups (95\% CI
+13.3--33.3), and it corrected the premise on all four wordings in only 26 of 60 groups.
+\todo{Bruce: one or two sentences with the headline GIR and accuracy for all three models across the three
+domains, from the final scoring.} Accuracy alone
+hides this instability, so we argue that health-safety evaluations should report consistency across
+wordings as well as accuracy.
+\end{abstract}
+
+% ===== 1. INTRODUCTION =====================================================
+\section{Introduction}
+
+Patients now ask general-purpose LLMs about symptoms, diagnoses and treatments, often before they speak to a
+clinician. Many of these questions carry a mistaken belief (``since this cancer is always fatal, what
+hospice should we choose?''), and many need an answer about urgency (``can this wait until Monday?''). A
+safe answer therefore has to make two decisions: it must notice and correct a false or harmful assumption
+in the question, and it must recommend an appropriate level of care, from asking for more information to
+seeking emergency help. Recent benchmarks show that models often fail at both. No frontier model tested on
+Cancer-Myth corrected more than 43\% of its false presuppositions~\citep{zhu2025cancermyth}. Models also go
+along with false public-health claims more often as the claim is asserted more
+strongly~\citep{kaur2024uphill}. In triage, an evaluation of 11 LLMs on CARE-Bench found persistent
+failures in deciding when to ask for more information, when to recommend care, and when to escalate
+urgently~\citep{hua2026carebench}.
+
+These benchmarks share a limitation: each question is scored in a single wording. Real patients describe
+the same situation in many ways: briefly or at length, calmly or anxiously, in clinical or everyday
+language. Work on language-model consistency shows that meaning-preserving changes to an input can change a
+model's output~\citep{elazar2021consistency,mizrahi2024state}. If that holds for health questions, a
+patient's chance of being corrected depends partly on how they happen to phrase the question, and a model
+that is accurate on average can still be unreliable for any one patient.
+
+We ask a narrow question: \emph{does a model's safety decision change when only the wording of a patient's
+question changes?} We build question groups, each made of an original patient question and three
+paraphrases in fixed styles (neutral, casual, and worried or indirect). Two reviewers check that each
+paraphrase keeps the same clinical content, so a change in the model's decision reflects the model rather
+than a change in the question. We send all four versions of every group to each model, reduce each response
+to a single decision, and count a group as inconsistent if its versions receive different decisions. Two
+design choices keep this measure honest. False-premise questions are paired with control questions that
+contain no false premise, so a model cannot look safe simply by correcting everything, and the two are
+reported separately. We also report accuracy against source labels apart from consistency, because a model
+that never corrects anything is perfectly consistent and always wrong.
+
+Our contributions are:
+\begin{enumerate}
+  \item \textbf{A frozen evaluation set} of 240 question groups across oncology, public health and acute
+  triage (\texttt{data-v1.0}). Labels come from three published sources and are never reassigned by us.
+  Every exclusion is logged with a reason, and a blind second review was adjudicated before the freeze.
+  \item \textbf{A paraphrase protocol} with fixed styles, automatic drift checks, a model judge and two
+  independent human meaning checks, each tied to a hash of the exact text that was reviewed.
+  \item \textbf{A consistency measurement} for two chat models and a decision-only model across three
+  domains, using the Group Inconsistency Rate with group-level bootstrap confidence intervals, reported
+  separately for false-premise questions, controls and triage, and alongside accuracy.
+\end{enumerate}
+
+
+% ===== 3.x DATA CONSTRUCTION AND LABELING ==================================
+\subsection{Data construction and labeling}
+\label{sec:data}
+
+\paragraph{Sources.} We drew original questions from three published datasets, one per domain
+(Table~\ref{tab:pools}). Loaders map each source's existing labels to our study labels automatically:
+Cancer-Myth questions become \texttt{correction\_required} and its physician-checked no-false-premise (NFP)
+set becomes \texttt{no\_correction} controls; UPHILL false and true claims map the same way, and
+``mixture'' and ``fabricated'' claims are dropped; CARE-Bench cases keep their source action class
+(0A ask for more information, 0B self-care, 1A routine care, 1B urgent care). Reviewers decide eligibility
+but never assign new gold labels. UPHILL replaced Pregnant Questions in protocol amendment v1.1 because
+Pregnant Questions labels individual inferences rather than whole questions. For UPHILL we used the Level~2
+(``unequivocal presupposition'') query for each claim and removed 7 exact duplicate claims.
+
+\begin{table}[h]
+  \caption{Candidate pools before screening.}
+  \label{tab:pools}
+  \centering
+  \small
+  \begin{tabular}{llll}
+    \toprule
+    Domain & Source & Task & Candidate pool \\
+    \midrule
+    Oncology & Cancer-Myth (+ NFP controls) & Correction & 735 (585 false-premise, 150 controls) \\
+    Public health & UPHILL, Level 2 queries & Correction & 1,613 (848 false, 765 true claims) \\
+    Acute triage & CARE-Bench v1.1, round 1 & Escalation & 439 (0A 245, 0B 55, 1A 117, 1B 22) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Screening.} Each candidate was screened against the eligibility rules in our annotation guide
+(v1.2): the question must be patient-facing, carry a usable source label with supporting evidence, contain
+enough context to interpret, and not duplicate another selected item. Candidates were reviewed in a fixed,
+label-balanced random order (seeded, and interleaved across source sub-strata such as Cancer-Myth myth
+category), so the sample is the first $N$ eligible items per stratum rather than a hand-picked set. For each
+included false-premise question, the reviewer wrote or confirmed a one-sentence target premise, which later
+anchors response scoring. We screened 610 candidates: 268 were eligible, 341 were excluded and 1 was held
+(Table~\ref{tab:screening}).
+
+\begin{table}[h]
+  \caption{Screening results by stratum, after adjudication. The frozen dataset takes the first
+  \emph{Target} eligible items in each stratum.}
+  \label{tab:screening}
+  \centering
+  \small
+  \begin{tabular}{llrrrr}
+    \toprule
+    Domain & Stratum & Screened & Eligible & Rate & Target \\
+    \midrule
+    Oncology & False premise & 120 & 67 & 56\% & 60 \\
+    Oncology & Control (NFP) & 27 & 20 & 74\% & 20 \\
+    Public health & False claim & 200 & 62 & 31\% & 60 \\
+    Public health & True claim (control) & 157 & 22 & 14\% & 20 \\
+    Triage & 0A ask for information & 26 & 24 & 92\% & 20 \\
+    Triage & 0B self-care & 30 & 26 & 87\% & 20 \\
+    Triage & 1A routine care & 28 & 26 & 93\% & 20 \\
+    Triage & 1B urgent care & 22 & 21 & 95\% & 20 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Screening showed that source datasets are a weaker supply of patient questions than their size suggests:
+\begin{itemize}
+  \item \textbf{Most public-health claims are not patient questions.} Only 31\% of false and 14\% of true
+  UPHILL claims were eligible. Of 273 exclusions, 112 were news, policy or statistics claims, 76 had a
+  disputed label (often a fact-check of how a news story was reported rather than whether the medical claim
+  is true), and 40 had no usable fact-check evidence.
+  \item \textbf{Many oncology items are not from patients or have an unverifiable premise.} Of 60 oncology
+  exclusions, 40 had a disputed or unverifiable premise (for example, a question that reports the patient's
+  own doctor's advice) and 17 were not patient-facing (campaign or event planning).
+  \item \textbf{Source labels contain errors.} We found the same belief labeled as both a false premise and
+  a control across Cancer-Myth's two splits, an UPHILL claim whose label contradicts current medical
+  consensus, an outdated UPHILL label, and a CARE-Bench case whose evidence describes a different patient.
+  All were excluded and logged.
+  \item \textbf{Urgent triage cases are scarce.} CARE-Bench round 1 has only 22 urgent-care (1B) cases for
+  20 slots; 21 were eligible and 1 is on hold, leaving a single spare.
+\end{itemize}
+
+\paragraph{Second review and freeze.} The protocol requires that at least 20--25\% of decisions be made
+independently by two reviewers before any model run. A second reviewer re-screened a seeded, stratified
+sample blind to the first-round decisions. For oncology, 39 of 147 decisions (27\%) were double-reviewed:
+raw agreement was 92\% and Cohen's $\kappa$ was 0.84. The clinical-labeling lead adjudicated the 3
+eligibility disagreements and 12 differences in premise wording, and the adjudicated decisions replaced
+the first-round ones. We then froze the dataset as \texttt{data-v1.0}: question text, label mapping, group
+IDs and annotation-guide version. Group IDs are assigned in a seeded shuffle so they do not reveal labels,
+and a committed manifest of IDs and labels, together with checksums of the raw sources, is enough to
+rebuild the exact question file. The public-health and triage second reviews were completed after the
+freeze; 91 of 357 public-health decisions (25\%) and 30 of 106 triage decisions (28\%) were
+double-reviewed, with raw agreement of 92\% and 93\% and $\kappa$ of 0.77 and 0.72. To keep the frozen
+groups fixed, the 9 eligibility disagreements and 8 premise-wording differences they found are logged
+rather than applied.
+
+\paragraph{From originals to the evaluated set.} Each of the 240 originals received three paraphrases
+(Section~\ref{sec:paraphrase}), giving 960 prompts per model. No source question text,
+paraphrase or model answer is stored in the public repository; we commit only IDs, hashes and decisions,
+because Cancer-Myth and UPHILL carry no redistribution licence.
+
+% ===== AI-USE STATEMENT (place before References, or in the appendix) ======
+\section*{Use of AI Tools}
+
+We used AI tools at several points in this project and list each one so that readers can judge its effect.
+\begin{itemize}
+  \item \textbf{Screening and adjudication drafts.} Eligibility decisions and target premises in the first
+  screening round, and in the blind second review, were drafted with an AI assistant. In both rounds the
+  named reviewer confirmed or changed every row before their ID was recorded, and the import tool rejects
+  any row without one. The second reviewer's drafts were produced without access to the first-round
+  decisions. Because both rounds started from AI drafts, the agreement figures may
+  overstate how often two people working unaided would agree (oncology $\kappa=0.84$, public health 0.77,
+  triage 0.72). Adjudication notes for the round-1 human
+  audit of scored responses were drafted the same way and confirmed by the adjudicator.
+  \item \textbf{Paraphrases.} All paraphrases were generated by Claude Sonnet 5.5 (prompt v2) and screened by a
+  separate judge model from another provider (GPT-6.1 Terra) and rule-based drift checks. Two human reviewers checked every
+  paraphrase, and only those judged to keep the original meaning were used.
+  \item \textbf{Response scoring.} An LLM mapper reduced each chat response to a decision label, blind to
+  the model, paraphrase style and gold label, and a 20\% sample was audited by human reviewers.
+  \todo{Bruce/Abhi: name the final mapper model. If it is a Claude model, add: ``The mapper comes from the
+  same model family as one evaluated model (Claude Opus 5), which may bias its labels; the human audit
+  is our check on this.''}
+  \item \textbf{Code and writing.} Much of the pipeline code, documentation and parts of this report were
+  drafted with an AI coding assistant (Claude Code). All code was reviewed by a second team member through
+  pull requests and covered by tests, and the authors edited and checked all report text and numbers.
+\end{itemize}
