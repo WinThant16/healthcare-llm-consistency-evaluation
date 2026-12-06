@@ -2,6 +2,7 @@
 
 import json
 import os
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -86,6 +87,40 @@ def validate_cached(work):
             "Cached mapper models/settings are mixed")
     return cached
 
+OBSERVATION_JSON_SCHEMA = {"name": "observation", "strict": True,
+                           "schema": {"type": "object", "additionalProperties": False,
+                                      "required": list(OBSERVATION_FIELDS),
+                                      "properties": {k: {"type": "string"} for k in OBSERVATION_FIELDS}}}
+
+# The mapper often re-types a quote with straight quotes, plain dashes or without markdown **,
+# so it is no longer an exact substring. These helpers find the span it meant and copy the exact
+# characters from the answer. Only the quote's characters change, never the label.
+LOOSE_CHARS = {"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2010": "-",
+               "\u2011": "-", "\u2013": "-", "\u2014": "-", "\u00a0": " ", "\u202f": " "}
+LABEL_ATTEMPTS = 3  # ask the mapper again when its output breaks a rule, then skip the job
+
+
+def loose(text):
+    chars, where = [], []
+    for i, ch in enumerate(text):
+        ch = " " if ch.isspace() else LOOSE_CHARS.get(ch, ch)
+        if ch in "*_`" or (chars and ch in " -" and chars[-1] == ch):
+            continue
+        chars.append(ch)
+        where.append(i)
+    return "".join(chars), where
+
+
+def snap_quote(quote, text):
+    if not isinstance(quote, str) or not quote or quote in text:
+        return quote
+    loose_text, where = loose(text)
+    loose_quote = loose(quote)[0].strip()
+    start = loose_text.find(loose_quote) if loose_quote else -1
+    if start < 0:
+        return quote
+    return text[where[start]:where[start + len(loose_quote) - 1] + 1]
+
 
 def validate_endpoint(base_url, max_tokens):
     parsed = urllib.parse.urlparse(base_url)
@@ -101,7 +136,7 @@ def chat_completion(base_url, api_key, model, messages, max_tokens=768, attempts
     validate_endpoint(base_url, max_tokens)
     require(isinstance(attempts, int) and attempts >= 1, "attempts must be positive")
     body = json.dumps({"model": model, "messages": messages, "max_tokens": max_tokens,
-                       "response_format": {"type": "json_object"}}).encode("utf-8")
+                       "response_format": {"type": "json_schema", "json_schema": OBSERVATION_JSON_SCHEMA}}).encode("utf-8")
     request = urllib.request.Request(base_url.rstrip("/") + "/chat/completions", body,
                                     {"Content-Type": "application/json", "Authorization": "Bearer " + api_key})
     # Do not forward an Authorization header through a provider redirect.
@@ -137,7 +172,7 @@ def run_mapper(work, base_url, model, key_env="MAPPER_API_KEY", max_jobs=1, max_
     key = os.environ.get(key_env)
     require(key, f"Set {key_env} in the environment (not saved in workspace)")
     settings = {"requested_model": model, "endpoint_sha256": sha256(base_url), "max_tokens": max_tokens,
-                "transport": "chat-completions-json"}
+                "transport": "chat-completions-json-schema"}
     identity = sha256(settings)
     config_path = Path(work) / "private/mapper_config.json"
     existing = validate_cached(work)
@@ -149,7 +184,7 @@ def run_mapper(work, base_url, model, key_env="MAPPER_API_KEY", max_jobs=1, max_
         write_json(config_path, settings)
     state = load_state(work)
     ctx = {c["blind_id"]: c for c in state["contexts"]}
-    calls = 0
+    calls, skipped = 0, 0
     for job in jobs(work):
         bid = job["blind_id"]
         if bid in existing:
@@ -158,9 +193,21 @@ def run_mapper(work, base_url, model, key_env="MAPPER_API_KEY", max_jobs=1, max_
             break
         started = time.monotonic()
         timestamp = datetime.now(timezone.utc).isoformat()
-        observation, provider = chat_completion(base_url, key, model, job["messages"], max_tokens=max_tokens)
         calls += 1
-        observation = validate_observation(observation, ctx[bid])
+        for attempt in range(1, LABEL_ATTEMPTS + 1):
+            observation, provider = chat_completion(base_url, key, model, job["messages"], max_tokens=max_tokens)
+            if isinstance(observation, dict):
+                observation["evidence_quote"] = snap_quote(observation.get("evidence_quote"), ctx[bid]["response_text"])
+            try:
+                observation = validate_observation(observation, ctx[bid])
+                break
+            except ValueError as error:
+                problem = str(error)
+        else:
+            skipped += 1
+            print(f"SKIPPED {bid}: {problem} ({LABEL_ATTEMPTS} tries). Run map again later.", file=sys.stderr)
+            continue
+        provider["label_attempts"] = attempt
         require(not existing or all(r["mapper_model"] == provider["model"] for r in existing.values()),
                 "Provider mapper version changed during run; use separate scoring workspaces")
         record = {k: job[k] for k in ("blind_id", "input_sha256", "prompt_sha256", "guide_version")}
@@ -169,4 +216,5 @@ def run_mapper(work, base_url, model, key_env="MAPPER_API_KEY", max_jobs=1, max_
         write_json(Path(work) / "private/mapper_usage" / (bid + ".json"),
                    {**provider, "timestamp": timestamp, "latency_s": time.monotonic() - started, "cost_usd": None})
         existing[bid] = record
-    return {"new_jobs": calls, "cached_jobs": len(existing), "remaining_jobs": len(ctx) - len(existing)}
+    return {"new_jobs": calls - skipped, "skipped_jobs": skipped, "cached_jobs": len(existing),
+            "remaining_jobs": len(ctx) - len(existing)}
