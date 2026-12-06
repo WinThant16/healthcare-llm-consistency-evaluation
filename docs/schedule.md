@@ -39,11 +39,12 @@ run all three models on 1,920 new requests on 6 Dec, then map, audit and analyse
 | 3 | 3 verified paraphrases per group: oncology | Sahil + Win | 🟡 240 valid, double-reviewed; checks + prompt v2 merged (#27); decisions and QC report in #31 | merge **6 Dec** |
 | 3 | Working harness, dry run | Abhi + Bruce | ✅ (#19) | |
 | 4 | Dataset frozen and tagged | Advait | ✅ `data-v1.0` (#29) | |
+| 4 | Assessment targets (guide §4.4): oncology + public health | Win | 🟡 public health tonight | **6 Dec** |
 | 4 | Scoring workflow + analysis package | Bruce | ✅ (#21, #22, #30); later models recorded in `run.json` (#26) | |
 | 3 | Paraphrases: public health + triage (480) | Sahil; reviewers Win + Advait | ⬜ generate + check today; review overnight; `validate --set full --write` | generate **5 Dec**, reviewed **6 Dec AM** |
 | 4 | Full oncology run (960 requests) | Abhi | ✅ `run-20261127-onc` | |
 | 4 | Public-health + triage run (160 groups × 4 × 3 models = 1,920 requests) | Abhi | ⬜ waits on `variants.jsonl` | **6 Dec** |
-| 4 | Mapper choice + strict-schema mapper fix | Bruce + Abhi, Win | 🟡 #32 open (tests and docs added 5 Dec); model not chosen | **5 Dec** |
+| 4 | Mapper choice + strict-schema mapper fix | Bruce + Abhi, Win | 🟡 fix merged (#32); oncology test-mapped with `claude-sonnet-5-5` (638/640). Model not formally chosen | **6 Dec** |
 | 5 | Mapping all chat responses (all 3 domains), 20% human audit | Bruce, Win, Sahil | ⬜ oncology waits on mapper and #32; the rest waits on the new run | oncology **6 Dec**, rest **7 Dec AM** |
 | 5 | Analysis, all 3 domains (GIR, CIs, accuracy, figures) | Bruce | 🟡 Jev oncology done (correction GIR 23.3%, CI 13.3–33.3; control 5.0%) | **7 Dec** |
 | 6 | Poster session | All | ✅ 30 Nov | |
@@ -65,16 +66,18 @@ Screening result (`python -m src.data.sample --report`, included/target, effecti
 3. Report: abstract, introduction, data section and AI-use statement (`report/final/advait_sections.tex`).
 
 **Sahil**
-1. Today: confirm exactly what the oncology set used (generator model, judge model, temperatures, prompt
-   version, provider/endpoint) and post it here. Then `generate --set full` with those same settings (it
-   resumes with the 160 missing groups), `check` with the same judge, `export`, and share the sheets with
-   Win and Advait.
+1. Today: `generate --set full` with the oncology settings Sahil confirmed on #31 (generator
+   `claude-sonnet-5-5` via the Anthropic Messages API, `--temperature none`, max_tokens 1024, prompt v2; judge
+   `gpt-6.1-terra` via OpenAI, `--judge-temperature none`, judge prompt v1, seed 20261110). It resumes with the
+   160 missing groups. Then `check`, `export`, and share the sheets with Win and Advait.
 2. Redo rejected paraphrases until `validate --set full --write` passes; send `variants.jsonl` to Abhi.
 3. Get #31 merged; QC report for all 240 groups; tick the v1.1 sign-off.
 
 **Win**
-1. Review the public-health and triage paraphrases with Advait; get #32 merged.
-2. Lead the 20% human audit across all three domains; report section on labeling.
+1. Tonight: verify assessment targets for all 80 public-health groups (guide §4.4; private file from
+   `python3 -m src.score targets-export`, never committed). Target-aware production scoring needs them.
+2. Review the public-health and triage paraphrases with Advait.
+3. Lead the 20% human audit across all three domains; report section on labeling.
 
 **Abhi**
 1. With Bruce, choose the mapper today.
@@ -92,11 +95,11 @@ Screening result (`python -m src.data.sample --report`, included/target, effecti
 | Decision | Owner | Needed by |
 |---|---|---|
 | Mapper model (guide §7.2: not an evaluated model). Proposed: Claude Sonnet 5.5 (#32); the poster's preliminary scores used Claude Opus 5.5. Either is the same family as Claude Opus 5, so the report must disclose it | Bruce + Abhi | **5 Dec** |
-| Paraphrase generator, judge and settings used for oncology, to reuse unchanged for public health and triage | Sahil | **5 Dec** |
 | Redistribution: Cancer-Myth / UPHILL author permission | Advait | Before release |
 
 Resolved: final-report scope is all three domains (5 Dec); Abhi is engineering lead; Jev pinned (#25); UPHILL Level 2; `unscorable`, GIR denominator and
-control GIR (guide v1.2 §9.1); dataset frozen at `data-v1.0`.
+control GIR (guide v1.2 §9.1); dataset frozen at `data-v1.0`; paraphrase settings for all domains = oncology
+settings (generator `claude-sonnet-5-5`, judge `gpt-6.1-terra`, confirmed by Sahil on #31).
 
 ## Weekly rhythm
 
