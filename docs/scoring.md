@@ -200,7 +200,18 @@ identical records is safe; changed labels/model versions require a fresh scoring
 labels, made-up evidence spans, duplicate IDs and stale hashes fail import. An unscorable observation
 requires notes. Successful caching never substitutes a failure with a guessed label.
 
-Optional live adapter (the ONLY command that calls a provider):
+The oncology and public-health + triage runs were mapped with `src/score/ext/run_mapper.py`, which sends the
+exported jobs to the Anthropic Messages API (adaptive thinking, high effort, strict JSON schema, 3 label
+attempts) and writes `map-import` envelopes to `WORK/ext/MODEL.jsonl`. It is resumable and needs the
+`anthropic` package and `ANTHROPIC_API_KEY` in the environment:
+
+```bash
+PYTHONPATH=. python3 src/score/ext/run_mapper.py outputs/scoring/RUN/score-v1 claude-opus-5-5 [LIMIT]
+python3 -m src.score map-import --work outputs/scoring/RUN/score-v1 \
+  --input outputs/scoring/RUN/score-v1/ext/claude-opus-5-5.jsonl
+```
+
+Optional live adapter (the only `src.score` command that calls a provider):
 
 ```bash
 python3 -m src.score map --work outputs/scoring/RUN/score-v1 \
